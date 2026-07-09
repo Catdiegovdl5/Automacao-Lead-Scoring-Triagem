@@ -1,0 +1,177 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "vagas-prime-leads",
+        "options": {}
+      },
+      "id": "30cb4f23-9fce-43b7-98bc-1cdaa55212e4",
+      "name": "Webhook Entrada",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1.1,
+      "position": [
+        -96,
+        -128
+      ],
+      "webhookId": "a24aed6b-4796-4ba7-b41c-a84988b45fb4"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "combinator": "and",
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                }
+              }
+            },
+            {
+              "conditions": {
+                "combinator": "and",
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                }
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "73e60d52-ac54-4b2d-bf2d-cd4f7e5741ba",
+      "name": "Switch Temperatura",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.1,
+      "position": [
+        688,
+        -128
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "1501131002",
+        "text": "=🚨 **ALERTA DE LEAD QUENTE (HOT) NO RADAR** 🚨\n\n👤 **Nome:** {{ $('Webhook Entrada').item.json.body.nome }}\n💼 **Cargo/Empresa:** {{ $('Webhook Entrada').item.json.body.cargo }}\n💬 **Mensagem:** {{ $('Webhook Entrada').item.json.body.mensagem }}\n\n🧠 **Justificativa da IA:** {{ $json.justificativa }}\n\n⚡ *Ação sugerida: Abordagem imediata via WhatsApp!*",
+        "additionalFields": {
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "370b7f7f-8096-45bc-bf02-530a24221745",
+      "name": "Alerta Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        928,
+        -224
+      ],
+      "webhookId": "96dbfe5d-5073-47f7-9256-1d12ad109014"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        112,
+        -128
+      ],
+      "id": "5da01d0e-4354-46fc-b39b-7263c6690844",
+      "name": "When chat message received",
+      "webhookId": "cfd1c5de-771d-459d-8ed9-14965529a019"
+    },
+    {
+      "parameters": {
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        320,
+        -128
+      ],
+      "id": "0a494944-6177-4e38-92fb-1722c97fdf62",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "model": "llama-3.1-8b-instant",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        528,
+        -128
+      ],
+      "id": "b928a69e-83a9-4ff3-8ea9-d0f8ee5d2b34",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "Z8KmLIAioD688vwU",
+          "name": "Groq account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook Entrada": {
+      "main": [
+        []
+      ]
+    },
+    "Switch Temperatura": {
+      "main": [
+        [
+          {
+            "node": "Alerta Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "c416a15e-f70e-4749-9d20-fa3cf83cb3de",
+  "meta": {
+    "instanceId": "9cd9c1705e905c1d4509071b6c2da5725ae0a2d09ee06bea96a0023ca60ba3c5"
+  },
+  "id": "NUGrw9diXMNpCIUw",
+  "tags": []
+}

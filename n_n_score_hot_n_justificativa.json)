@@ -1,0 +1,125 @@
+},
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        60,
+        -120
+      ],
+      "id": "0a494944-6177-4e38-92fb-1722c97fdf62",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "model": "llama-3.1-8b-instant",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        60,
+        80
+      ],
+      "id": "b928a69e-83a9-4ff3-8ea9-d0f8ee5d2b34",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "Z8KmLIAioD688vwU",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "for (const item of $input.all()) {\n  try {\n    let text = item.json.text;\n    let cleanText = text.replace(/```json/g, '').replace(/```/g, '').trim();\n    let parsed = JSON.parse(cleanText);\n    item.json.score = parsed.score.toUpperCase();\n    item.json.justificativa = parsed.justificativa;\n  } catch (e) {\n    item.json.score = \"COLD\";\n    item.json.justificativa = \"Falha ao processar resposta estruturada da IA.\";\n  }\n}\nreturn $input.all();"
+      },
+      "id": "a1b2c3d4-e5f6-7a8b-9c0d-112233445566",
+      "name": "Limpar e Tratar Resposta",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 1,
+      "position": [
+        320,
+        -120
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook Entrada": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Limpar e Tratar Resposta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limpar e Tratar Resposta": {
+      "main": [
+        [
+          {
+            "node": "Switch Temperatura",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch Temperatura": {
+      "main": [
+        [
+          {
+            "node": "Alerta Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "c416a15e-f70e-4749-9d20-fa3cf83cb3de",
+  "meta": {
+    "instanceId": "9cd9c1705e905c1d4509071b6c2da5725ae0a2d09ee06bea96a0023ca60ba3c5"
+  },
+  "id": "NUGrw9diXMNpCIUw",
+  "tags": []
+}
+```
+
+---
+
+### 🏁 Como realizar o teste de validação final
+
+1. Clique em **"Listen for test event"** no nó do Webhook Entrada para deixar o n8n aguardando pacotes de rede.
+2. Dispare um teste via terminal do Windows simulando a chegada de um lead com alta intenção de compra comercial:
+
+```bash
+curl -X POST http://localhost:5678/webhook-test/vagas-prime-leads -H "Content-Type: application/json" -d "{\"nome\": \"Diego Santos\", \"cargo\": \"Growth Director na Glothub\", \"mensagem\": \"Preciso escalar nossa infraestrutura de rastreamento com GTM Server-Side e Meta CAPI urgentemente para conter a perda de dados. Podemos fechar um escopo de consultoria esta semana?\"}"

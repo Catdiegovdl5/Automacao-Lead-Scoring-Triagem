@@ -1,0 +1,170 @@
+{
+  "name": "VagasPrime - Lead Scoring com IA",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "vagas-prime-leads",
+        "options": {}
+      },
+      "id": "webhook-node",
+      "name": "Webhook Entrada",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1.1,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "prompt": "=Você é um SDR Avançado B2B. Analise a intenção de compra do Lead e classifique como HOT, MILD ou COLD.\n\nDados:\nNome: {{ $json.body.nome }}\nCargo: {{ $json.body.cargo }}\nMensagem: {{ $json.body.mensagem }}\n\nResponda APENAS com um JSON válido contendo \"score\" e \"justificativa\":\n{\n  \"score\": \"HOT\",\n  \"justificativa\": \"motivo da escolha\"\n}"
+      },
+      "id": "llm-chain-node",
+      "name": "Basic LLM Chain",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.4,
+      "position": [250, 0]
+    },
+    {
+      "parameters": {
+        "model": "llama3-8b-8192",
+        "options": {}
+      },
+      "id": "groq-model-node",
+      "name": "Groq Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [250, 200]
+    },
+    {
+      "parameters": {
+        "jsCode": "for (const item of $input.all()) {\n  try {\n    let text = item.json.text || '';\n    // Limpa crases do markdown que o Groq/LLMs podem gerar\n    let cleanText = text.replace(/```(json)?/gi, '').trim();\n    let parsed = JSON.parse(cleanText);\n    item.json.score = parsed.score ? parsed.score.toUpperCase() : 'COLD';\n    item.json.justificativa = parsed.justificativa || 'Sem justificativa.';\n  } catch (e) {\n    item.json.score = 'COLD';\n    item.json.justificativa = 'Falha ao processar resposta estruturada da IA. Erro: ' + e.message;\n  }\n}\nreturn $input.all();"
+      },
+      "id": "code-clean-node",
+      "name": "Limpar e Tratar Resposta",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 1,
+      "position": [500, 0]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "cond_hot",
+                    "leftValue": "={{ $json.score }}",
+                    "rightValue": "HOT",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "cond_mild",
+                    "leftValue": "={{ $json.score }}",
+                    "rightValue": "MILD",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "switch-node",
+      "name": "Switch Temperatura",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.1,
+      "position": [750, 0]
+    },
+    {
+      "parameters": {
+        "chatId": "1501131002",
+        "text": "=🚨 **ALERTA DE LEAD QUENTE (HOT) NO RADAR** 🚨\n\n👤 **Nome:** {{ $('Webhook Entrada').item.json.body.nome }}\n💼 **Cargo/Empresa:** {{ $('Webhook Entrada').item.json.body.cargo }}\n💬 **Mensagem:** {{ $('Webhook Entrada').item.json.body.mensagem }}\n\n🧠 **Justificativa da IA:** {{ $json.justificativa }}\n\n⚡ *Ação sugerida: Abordagem imediata via WhatsApp!*",
+        "additionalFields": {
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "telegram-node",
+      "name": "Alerta Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [1000, -50],
+      "credentials": {
+        "telegramApi": {
+          "id": "8889100462:AAFAv7tVHPK2PgoLNRlpeSxlYz2l8YmYhM0"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook Entrada": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Limpar e Tratar Resposta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limpar e Tratar Resposta": {
+      "main": [
+        [
+          {
+            "node": "Switch Temperatura",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch Temperatura": {
+      "main": [
+        [
+          {
+            "node": "Alerta Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
